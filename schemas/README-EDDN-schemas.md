@@ -88,7 +88,9 @@ Each `message` object must have, at bare minimum:
    timestamps are still properly UTC to the nearest second.
 
    Listeners MAY make decisions on accepting data based on this time stamp,
-   i.e. "too old".
+   i.e. "too old".  Senders **MUST NOT** replay historical Journal files to
+   live Schemas; see
+   [Send only current session data](../docs/Developers.md#send-only-current-session-data).
 2. Where the data is sourced from a Journal event please do preserve the
    `event` key and value.  Yes, where we use an event-specific Schema this
    might seem redundant, but it might aid an EDDN listener in streamlining

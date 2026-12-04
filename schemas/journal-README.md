@@ -65,19 +65,30 @@ The following keys+values should be removed from `Location` event data:
 - `SquadronFaction` from within the list of `Factions`.
 
 ### Augmentations
+Only add the augmentations documented below.  Even though
+`journal-v1.0.json` sets `"additionalProperties": true` to allow new fields
+written by the game client, Senders **MUST NOT** inject arbitrary undocumented
+keys into `journal/1` messages.
+
 #### gameversion and gamebuild
 You **MUST** always set these as per [the relevant section](../docs/Developers.md#gameversions-and-gamebuild)
 of the Developers' documentation.
 
 #### horizons flag
-You **MUST** add this key/value pair, using the value from the `LoadGame` event.
+You **MUST** add this key/value pair when known from the `LoadGame` event.  If
+a `LoadGame` event has not been read for the current session, omit the key (or
+defer sending) rather than defaulting it to `false`.
 
-Note caveats in [docs/Developers.md](../docs/Developers.md).
+Note caveats in
+[docs/Developers.md](../docs/Developers.md#horizons-and-odyssey-flags).
 
 #### odyssey flag
-You **MUST** add this key/value pair, using the value from the `LoadGame` event.
+You **MUST** add this key/value pair when present in the `LoadGame` event.  If
+absent (such as on Legacy 3.8 clients) or not yet known for the current
+session, omit the key rather than sending `false`.
 
-Note caveats in [docs/Developers.md](../docs/Developers.md).
+Note caveats in
+[docs/Developers.md](../docs/Developers.md#horizons-and-odyssey-flags).
 
 #### StarSystem
 If not already present, you MUST add a `StarSystem` string containing the
@@ -97,3 +108,17 @@ event.
 [Other data augmentations](../docs/Developers.md#other-data-augmentations).**
 
 This should only apply to `Docked`, `Scan` and `SAASignalsFound` events.
+
+#### Body and BodyType (optional, `Docked` at planetary stations only)
+When handling a `Docked` event that does not already contain `Body` and
+`BodyType`, Senders **MAY** optionally add `Body` and `BodyType` (with
+`BodyType` set to `"Planet"`) **only** when the player is docked at a
+planetary surface station or settlement and the tracked body is that planet.
+
+- Do **NOT** add `Body` or `BodyType` to `Docked` for non-planetary stations
+  (such as orbital stations or Fleet Carriers) or when the tracked `BodyType`
+  is not `"Planet"` (for example, `"Station"`).
+- Clear tracked planetary body state on `LeaveBody`, `StartJump`, `FSDJump`,
+  and `CarrierJump` so a previous planet is never attached to a later dock.
+- This augmentation is optional: Senders may omit it, and Listeners should
+  handle `Docked` messages both with and without planetary `Body`/`BodyType`.

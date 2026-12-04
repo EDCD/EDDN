@@ -111,6 +111,18 @@ link).
 Alternatively you could attempt
 [running your own test instance of EDDN](./Running-this-software.md).
 
+### Send only current session data
+Senders **MUST NOT** replay historical Journal files from previous sessions to
+the live Schemas.  Only events written during the active game session should
+be uploaded.
+
+This does not prohibit delaying or queuing events captured live during play
+(for example, retrying after a temporary network outage or waiting until
+docked).  If your application reads older Journal files to rebuild local
+state, backfill personal history, or test parser changes, it **MUST NOT**
+forward those historical events to the live Schemas; use the `/test` Schemas
+for testing.
+
 ### Sending data
 Messages sent to EDDN **MUST**:
 
@@ -284,6 +296,17 @@ For emphasis, *if you cannot set a data-source value, or an appropriate
 `"CAPI-..."` value then you **MUST** still send the field with an empty string
 value.*
 
+When reading Journal files, you **MUST** keep `gameversion` and `gamebuild`
+synchronised with the active file and session:
+
+- Update `gameversion` and `gamebuild` whenever a new `Fileheader` or
+  `LoadGame` event is processed.
+- On a new `Fileheader`, replace any cached values from an earlier file; do
+  **NOT** retain a previous file's `gameversion` or `gamebuild`.
+- If a `Fileheader` or `LoadGame` changes `gameversion` without providing a
+  `build` field, send `gamebuild` as `""` rather than pairing the new
+  `gameversion` with an older `gamebuild`.
+
 Examples of valid values:
 
 | Data Source |     Data Type | Game Galaxy | gameversion         | gamebuild           |
@@ -367,6 +390,20 @@ To emphasise that, *in the case where there is no `Odyssey` boolean in the
 `LoadGame` event* **DO NOT INCLUDE IT IN THE EDDN MESSAGE**.  No, not with a
 `false` value.  **DO NOT INCLUDE IT**.
 
+The same rule applies whenever a sender has not yet read a `LoadGame` event
+for the current session (for example, when started mid-session, on a
+continuation `Fileheader` without `LoadGame`, or after transitioning to a new
+`part: 1` `Fileheader` before the next `LoadGame` arrives):
+
+- Do **NOT** default unknown `horizons` or `odyssey` flags to `false` (such as
+  from an uninitialised boolean field).
+- Omit any unknown flag, or wait until `LoadGame` has been read before sending
+  events for Schemas that expect `horizons`.
+- When building `Outfitting` or `Shipyard` messages from companion JSON files
+  that carry a `Horizons` key before `LoadGame` has been read, you MAY send
+  `horizons` from that file, but you **MUST** still omit `odyssey` rather than
+  sending `"odyssey": false`.
+
 The only source of these is the `LoadGame` event from journals.  It's present
 both in the PC local files and the CAPI journal data.  If you're
 composing a shipyard or outfitting message from CAPI data then it is
@@ -417,6 +454,10 @@ Horizons-only features disabled.
 - In the `LoadGame` event the `Horizons` and `Odyssey` flags indicate if those
   features are active, but in the `3.8` game client case you only get the
   `Horizons` boolean.
+- On Live `4.x` clients, `LoadGame` always writes `"Horizons": true` (and
+  `"Odyssey": true` when Odyssey is active).  Sending `"horizons": false` (or
+  both flags as `false`) for a `4.x` client indicates an uninitialised sender
+  default rather than actual game state.
 
 #### Other data Augmentations
 Some schemas mandate that extra data be added, beyond what is in the source
