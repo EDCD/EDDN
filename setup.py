@@ -95,7 +95,7 @@ setup(
         "argparse",
         "bottle==0.12.15",
         "enum34==1.1.6",
-        "gevent==1.3.7",
+        "gevent==23.9.0",
         "jsonschema==2.6.0",
         "pyzmq==17.1.2",
         "strict_rfc3339==0.7",
