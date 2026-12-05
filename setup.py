@@ -100,7 +100,7 @@ setup(
         "pyzmq==17.1.2",
         "strict_rfc3339==0.7",
         "simplejson==3.16.0",
-        "mysql-connector-python==8.0.17"
+        "mysql-connector-python==9.1.0"
     ],
 
     entry_points={

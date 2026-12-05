@@ -8,4 +8,4 @@ pyzmq==17.1.2
 requests==2.33.0
 simplejson==3.16.0
 strict_rfc3339==0.7
-mysql-connector-python==8.0.17
+mysql-connector-python==9.1.0
